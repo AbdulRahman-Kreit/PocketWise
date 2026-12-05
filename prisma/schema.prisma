@@ -17,11 +17,17 @@ model User {
   name          String
   email         String
   emailVerified Boolean   @default(false)
+  currency      String?
   image         String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
+  financeAccs   Finance_Account[]
+  category      Category[]
+  transactions  Transactions[]
+  budgets       Budgets[]
+  goals         Goals[]
 
   @@unique([email])
   @@map("user")
@@ -73,4 +79,71 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model Finance_Account {
+  id           String    @id @default(uuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountName  String
+  balance      Decimal   @db.Decimal(14, 2)
+  transactions Transactions[]
+
+  @@index([userId])
+}
+
+model Category {
+  id           String    @id @default(uuid())
+  categoryName String
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transactions[]
+  budgets      Budgets[]
+
+  @@index([userId])
+}
+
+model Transactions {
+  id           String          @id @default(uuid())
+  userId       String
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId    String
+  financeAcc   Finance_Account @relation(fields: [accountId], references: [id], onDelete: Cascade)  
+  categoryId   String?
+  category     Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  transName    String
+  transNote    String?
+  transType    String
+  transAmount  Decimal         @db.Decimal(14, 2)
+  createdAt    DateTime        @default(now())
+  scheduleType String
+
+  @@index([userId])
+  @@index([accountId])
+  @@index([categoryId])
+}
+
+model Budgets {
+  id           String          @id @default(uuid())
+  userId       String
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId   String?
+  category     Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  amount       Decimal         @db.Decimal(14, 2)
+  date         DateTime
+
+  @@index([userId])
+  @@index([categoryId])
+}
+
+model Goals {
+  id            String          @id @default(uuid())
+  userId        String
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goalName      String
+  targetAmount  Decimal         @db.Decimal(14, 2)
+  currentAmount Decimal         @db.Decimal(14, 2)
+  deadline      DateTime
+
+  @@index([userId])
 }
